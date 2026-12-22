@@ -1,3 +1,4 @@
+
 name: Construir APK Android
 
 on:
@@ -8,28 +9,40 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.3
+
     steps:
-      - name: Descargar proyecto
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
       - name: Extraer proyecto
         run: unzip -o VIDA_LIBRE_integrada_preparacion_APK.zip
 
-      - name: Preparar compilación
-        working-directory: vida_libre
-        run: mkdir -p build
+      - name: Comprobar archivos
+        run: |
+          ls -la vida_libre
+          test -f vida_libre/project.godot
+          test -f vida_libre/export_presets.cfg
 
       - name: Importar recursos
-        working-directory: vida_libre
-        run: godot --headless --editor --path . --quit
+        run: godot --headless --editor --path vida_libre --quit
 
       - name: Exportar APK
-        working-directory: vida_libre
-        run: godot --headless --path . --export-debug Android build/VIDA_LIBRE-debug.apk
+        run: |
+          mkdir -p vida_libre/build
+          godot --headless --path vida_libre \
+            --export-debug "Android" \
+            vida_libre/build/VIDA_LIBRE-debug.apk
 
-      - name: Guardar APK
+      - name: Publicar APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: VIDA-LIBRE-Android
           path: vida_libre/build/VIDA_LIBRE-debug.apk
-          if-no-files-found: error
+
+      - name: Mostrar diagnóstico
+        if: failure()
+        run: |
+          echo "La compilación falló."
+          godot --version
+          ls -la vida_libre || true
