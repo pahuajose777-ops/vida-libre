@@ -1,3 +1,4 @@
+
 name: Construir APK Android
 
 on:
@@ -12,6 +13,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -64,7 +66,7 @@ jobs:
       - name: Importar recursos Godot
         run: godot --headless --editor --path vida_libre --quit
 
-         - name: Exportar APK
+      - name: Exportar APK
         run: |
           mkdir -p vida_libre/build
           godot --headless --path vida_libre --export-debug "Android" build/VIDA_LIBRE-debug.apk
