@@ -1,0 +1,35 @@
+name: Construir APK Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Extraer proyecto
+        run: unzip -o VIDA_LIBRE_integrada_preparacion_APK.zip
+
+      - name: Preparar compilación
+        working-directory: vida_libre
+        run: mkdir -p build
+
+      - name: Importar recursos
+        working-directory: vida_libre
+        run: godot --headless --editor --path . --quit
+
+      - name: Exportar APK
+        working-directory: vida_libre
+        run: godot --headless --path . --export-debug Android build/VIDA_LIBRE-debug.apk
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIDA-LIBRE-Android
+          path: vida_libre/build/VIDA_LIBRE-debug.apk
+          if-no-files-found: error
