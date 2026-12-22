@@ -64,10 +64,10 @@ jobs:
       - name: Importar recursos Godot
         run: godot --headless --editor --path vida_libre --quit
 
-      - name: Exportar APK
+         - name: Exportar APK
         run: |
           mkdir -p vida_libre/build
-          godot --headless --path vida_libre --export-debug "Android" vida_libre/build/VIDA_LIBRE-debug.apk
+          godot --headless --path vida_libre --export-debug "Android" build/VIDA_LIBRE-debug.apk
 
       - name: Subir APK como artefacto
         if: success()
