@@ -3,9 +3,15 @@ name: Construir APK Android
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   export:
     runs-on: ubuntu-22.04
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -16,15 +22,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar herramientas Android
+      - name: Preparar Android SDK y aceptar licencias automáticamente
+        shell: bash
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-          yes | sdkmanager --licenses
+          SDKMANAGER="$(find "$ANDROID_HOME" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "No se encontró sdkmanager en $ANDROID_HOME"
+            exit 1
+          fi
+          SDKMANAGER_DIR="$(dirname "$SDKMANAGER")"
+          echo "$SDKMANAGER_DIR" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
 
       - name: Instalar Godot 4.3 y plantillas Android
+        shell: bash
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
@@ -64,3 +77,11 @@ jobs:
           path: vida_libre/build/VIDA_LIBRE-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Diagnóstico si falla
+        if: failure()
+        run: |
+          echo "Falló la compilación. Revisa el primer paso con X roja en los registros."
+          java -version || true
+          godot --version || true
+          ls -la "$ANDROID_HOME" || true
